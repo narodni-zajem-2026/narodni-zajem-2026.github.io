@@ -201,7 +201,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 @media (prefers-reduced-motion:reduce){.js [data-reveal],.js .nz-h2[data-reveal],.js .nz-pill[data-reveal]{opacity:1;transform:none;transition:none}}
 
 /* menu stále viditelné */
-.nz-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(6,19,87,.08),0 8px 24px rgba(14,35,64,.06)}
+.nz-header{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,#bfdcf5 0%,#eaf4fc 45%,#ffffff 100%)}
 .nz-header-in{padding-top:10px;padding-bottom:10px}
 .nz-header .nz-logo{height:72px}
 @media (max-width:600px){.nz-header .nz-logo{height:56px}}
@@ -523,8 +523,8 @@ html{scroll-padding-top:100px}
     var ctx = cv.getContext('2d');
     // barvy změřené ve stuze loga, v pořadí jak jdou za sebou
     var PAL = [[3,47,117],[5,89,188],[8,152,255],[4,207,255],[8,152,255],[5,89,188],[3,47,117],[175,6,7],[255,3,3],[255,3,3],[175,6,7]];
-    var STEP = 3, COLOR_LEN = 1500, TWIST_LEN = 640, HALF = 25, curL = 0;
-    var pts = [], cum = [], ready = false, vw = 0, vh = 0, dpr = 1, rootTop = 0, startY = 0, endY = 1;
+    var STEP = 3, COLOR_LEN = 1500, TWIST_LEN = 1280, HALF = 25, curL = 0;
+    var pts = [], smap = [], cum = [], ready = false, vw = 0, vh = 0, dpr = 1, rootTop = 0, startY = 0, endY = 1;
     function catmull(P, segs) {
       var out = [];
       for (var i = 0; i < P.length - 1; i++) {
@@ -559,20 +559,38 @@ html{scroll-padding-top:100px}
       rootTop = root.getBoundingClientRect().top + window.pageYOffset;
       var secs = document.querySelectorAll('.nz-hero, .nz-band'), ys = [];
       for (var i = 0; i < secs.length; i++) { var r = secs[i].getBoundingClientRect(); ys.push(r.bottom + window.pageYOffset - rootTop); }
-      var A = 46, P = [], y0 = ys[0];
-      // vyjede z pravého okraje pod úvodem a vlnou přejde doleva
-      P.push([W + 80, y0 - 70], [W - 40, y0 - 60], [W * 0.72, y0 - 18], [W * 0.5, y0 + 10], [W * 0.28, y0 - 22], [xL + 60, y0 + 30], [xL, y0 + 110]);
+      var A = 40, R = 190, P = [], y0 = ys[0];
+      // zatáčka jako čtvrtkruh s poloměrem R: všechny zatáčky stejné
+      function arc(cx, cy, a0, a1) { for (var j = 0; j <= 8; j++) { var t = a0 + (a1 - a0) * j / 8; P.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } }
+      var PI = Math.PI;
+      // vyjede z pravého okraje pod úvodem, vlní se doleva a obloukem se stočí dolů
+      P.push([W + 100, y0], [W - 60, y0], [W * 0.66, y0 - A * 0.5], [W * 0.5, y0], [W * 0.34, y0 + A * 0.5]);
+      arc(xL + R, y0 + R, -PI / 2, -PI); // z vodorovné doleva do svislé dolů
       var left = true;
       for (var k = 1; k < ys.length - 1; k++) {
-        var y = ys[k], x1 = left ? xL : xR, x2 = left ? xR : xL, w = x2 - x1;
-        // středově souměrná vlna: obě zatáčky (ze svislé do vodorovné a zpět) mají stejný široký oblouk
-        P.push([x1, y - 160], [x1 + w * 0.08, y + A * 0.4], [x1 + w * 0.3, y + A * 0.55], [x1 + w * 0.5, y], [x1 + w * 0.7, y - A * 0.55], [x2 - w * 0.08, y - A * 0.4], [x2, y + 160]);
+        var y = ys[k], dir = left ? 1 : -1, x1 = left ? xL : xR, x2 = left ? xR : xL, xm = (x1 + x2) / 2, w = Math.abs(x2 - x1);
+        // ze svislé do vodorovné
+        if (left) arc(x1 + R, y - R, PI, PI / 2); else arc(x1 - R, y - R, 0, PI / 2);
+        // souměrná vlna uprostřed
+        P.push([xm - dir * w * 0.22, y + A * 0.5], [xm, y], [xm + dir * w * 0.22, y - A * 0.5]);
+        // z vodorovné do svislé
+        if (left) arc(x2 - R, y + R, -PI / 2, 0); else arc(x2 + R, y + R, -PI / 2, -PI);
         left = !left;
       }
-      // na konci odejde do okraje
-      var yl = ys[ys.length - 1], xe = left ? xL : xR, out = left ? -80 : W + 80;
-      P.push([xe, yl - 90], [(xe + out) / 2, yl + 20], [out, yl + 60]);
-      pts = resample(catmull(P, 24));
+      // na konci se stejným obloukem stočí ven do okraje
+      var yl = ys[ys.length - 1], xe = left ? xL : xR;
+      if (left) { arc(xe + R, yl - R, PI, PI / 2); P.push([W * 0.4, yl + 10], [-100, yl + 40]); }
+      else { arc(xe - R, yl - R, 0, PI / 2); P.push([W * 0.6, yl + 10], [W + 100, yl + 40]); }
+      pts = resample(catmull(P, 6));
+      // rovnoměrná rychlost = přímka proložená průběhem stuhy (nejmenší čtverce), omezená tak, aby hrot zůstal mezi 20 a 90 % výšky okna
+      var N = pts.length, Sx = 0, Sy = 0, Sxx = 0, Sxy = 0; smap = [];
+      for (var m = 0; m < N; m++) { var yy = pts[m][1] + rootTop - vh * 0.55; Sx += m; Sy += yy; Sxx += m * m; Sxy += m * yy; }
+      var sa = (N * Sxy - Sx * Sy) / (N * Sxx - Sx * Sx), sb = (Sy - sa * Sx) / N;
+      for (var m2 = 0, run = -1e9; m2 < N; m2++) {
+        var py = pts[m2][1] + rootTop, lin = sa * m2 + sb;
+        var v = Math.min(py - vh * 0.2, Math.max(py - vh * 0.9, lin));
+        run = Math.max(run, v); smap.push(run);
+      }
       startY = y0 - 260; endY = yl + 60;
       ready = true; draw(performance.now());
     }
@@ -589,14 +607,17 @@ html{scroll-padding-top:100px}
       if (f <= 0) return 0;
       var tip = startY + f * (endY - startY) + 120, n = 0;
       for (var i = 0; i < pts.length; i++) { if (pts[i][1] <= tip || i < 40) n = i; else if (pts[i][1] > tip + 300) break; }
-      // půl podle výšky, půl podle délky: stuha nikde nezrychlí skokem a hrot zůstane na obrazovce
-      return 0.5 * n + 0.5 * f * pts.length;
+      // tabulka scroll -> délka: co nejrovnoměrnější rychlost, hrot ale vždy zůstane na obrazovce
+      var sc = window.pageYOffset, lo = 0, hi = smap.length - 1;
+      if (sc >= smap[hi]) return pts.length;
+      while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (smap[mid] <= sc) lo = mid; else hi = mid - 1; }
+      return lo;
     }
     function draw(now) {
       if (!ready) return;
       // plynulé dobíhání: hrot se k cíli přibližuje postupně a s omezenou rychlostí, žádné skoky v zatáčkách
       var target = targetCount();
-      if (reduce) curL = target; else { curL += (target - curL) * 0.1; if (Math.abs(target - curL) < 0.5) curL = target; }
+      if (reduce) curL = target; else { curL += (target - curL) * 0.22; if (Math.abs(target - curL) < 0.5) curL = target; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
