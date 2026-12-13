@@ -224,7 +224,7 @@ html{scroll-padding-top:100px}
 
 /* menu: stejné pozadí jako stránka a pod ním poletují figury */
 .nz-header{overflow:hidden}
-.nz-bg-hdr{position:absolute!important;top:0;left:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.nz-bg-hdr{position:absolute!important;top:0;left:0;right:0;width:auto;height:100vh;z-index:0;pointer-events:none}
 .nz-header .nz-header-in{position:relative;z-index:1}
 </style>
 </head>
@@ -547,7 +547,7 @@ html{scroll-padding-top:100px}
     var ctx = cv.getContext('2d');
     // barvy změřené ve stuze loga, v pořadí jak jdou za sebou
     var PAL = [[3,47,117],[5,89,188],[8,152,255],[4,207,255],[8,152,255],[5,89,188],[3,47,117],[175,6,7],[255,3,3],[255,3,3],[175,6,7]];
-    var STEP = 3, COLOR_LEN = 1500, TWIST_LEN = 1280, HALF = 25, curL = 0;
+    var STEP = 3, COLOR_LEN = 1500, TWIST_LEN = 640, HALF = 25, curL = 0;
     var pts = [], smap = [], cum = [], ready = false, vw = 0, vh = 0, dpr = 1, rootTop = 0, startY = 0, endY = 1;
     function catmull(P, segs) {
       var out = [];
@@ -588,8 +588,9 @@ html{scroll-padding-top:100px}
       function arc(cx, cy, a0, a1) { for (var j = 0; j <= 8; j++) { var t = a0 + (a1 - a0) * j / 8; P.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } }
       var PI = Math.PI;
       // vyjede z pravého okraje pod úvodem, vlní se doleva a obloukem se stočí dolů
-      var ys0 = y0 - 40;
-      P.push([W + 100, ys0 - 70], [W - 60, ys0 - 62], [W * 0.72, ys0 - 30], [W * 0.5, ys0 + 6], [W * 0.3, ys0 - 16]);
+      // vyjede z pravého okraje výš (vedle tlačítek je volno), hned zahne dolů pod tlačítka a vlní se doleva
+      var ys0 = y0 + 8;
+      P.push([W + 100, y0 - 190], [W - 30, y0 - 150], [W - 120, y0 - 60], [W * 0.8, ys0 - 4], [W * 0.62, ys0 + 14], [W * 0.45, ys0 - 6], [W * 0.3, ys0 + 6]);
       arc(xL + R, ys0 + R, -PI / 2, -PI); // z vodorovné doleva do svislé dolů
       var left = true;
       for (var k = 1; k < ys.length - 1; k++) {
@@ -651,13 +652,14 @@ html{scroll-padding-top:100px}
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
       var off = window.pageYOffset - rootTop, phase = reduce ? 0 : now / 1000 * 0.35;
-      var TAPER = 140 / STEP, prev = null;
+      var TAPER = 36 / STEP, prev = null;
       for (var i = 0; i < n; i++) {
         // normála z delšího úseku, aby se okraje v zatáčkách nekroutily
         var p = pts[i], a = pts[Math.max(0, i - 4)], b = pts[Math.min(pts.length - 1, i + 4)];
         var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
         var s = i * STEP, c = Math.cos(s / TWIST_LEN * Math.PI - phase);
-        var tp = Math.min(1, (n - i) / TAPER, (i + 4) / TAPER);
+        // krátké zaoblené zakončení místo dlouhého klínu
+        var tp = Math.sqrt(Math.min(1, (n - i) / TAPER, (i + 4) / TAPER));
         // šířka se mění plynule a nikdy neklesne k nule, takže stuha nevypadá přerušeně
         // při přetočení se stuha zúží skoro do čáry a v ohybu ztmavne, jako ve stuze loga
         var hw = HALF * (0.16 + 0.84 * c * c) * tp;
