@@ -185,6 +185,20 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 @media (max-width:999px){.nz-ribbon{display:none}}
 .nz-light .nz-avatar{background:#061357;color:#fff}
 .nz-band{padding:96px 0}
+
+/* podbarvení dlaždic jako u hodnot: střídání bílé a světle modré */
+.nz-light .nz-card{background:rgba(255,255,255,.92)}
+.nz-goals .nz-p-zeme .nz-card:nth-child(1),.nz-goals .nz-p-lide .nz-card:nth-child(2),.nz-goals .nz-p-buducnost .nz-card:nth-child(2),
+.nz-commits>li:nth-child(4n+2),.nz-commits>li:nth-child(4n+3),
+.nz-people>li:nth-child(2),.nz-docs>.nz-card:nth-child(2){background:#e3effc!important}
+.nz-commits>li:nth-child(4n+2) .nz-details,.nz-commits>li:nth-child(4n+3) .nz-details{background:#fff}
+@media (max-width:860px){.nz-commits>li:nth-child(n){background:rgba(255,255,255,.92)!important}.nz-commits>li:nth-child(even){background:#e3effc!important}}
+/* výraznější objevování: nadpisy vyjedou, dlaždice postupně jedna po druhé */
+.js [data-reveal]{opacity:0;transform:translate3d(0,56px,0) scale(.96);transition:opacity .9s cubic-bezier(.33,.6,.4,1),transform 1.1s cubic-bezier(.25,.75,.35,1),box-shadow .25s ease;transition-delay:calc(var(--i,0)*140ms)}
+.js .nz-h2[data-reveal]{transform:translate3d(0,40px,0)}
+.js .nz-pill[data-reveal]{transform:translate3d(0,-24px,0) scale(.9)}
+.js [data-reveal].is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js [data-reveal],.js .nz-h2[data-reveal],.js .nz-pill[data-reveal]{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body id="top">
@@ -608,6 +622,10 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
   // ---- reveals ----
   window.nzRv = true;
   var rv = document.querySelectorAll('[data-reveal]');
+  // pořadí pro postupné objevování: každá dlaždice v rámci své mřížky o kousek později
+  each(document.querySelectorAll('.nz-values,.nz-pillar-list,.nz-commits,.nz-people,.nz-docs'), function (g) {
+    var k = 0; each(g.children, function (c) { if (c.hasAttribute('data-reveal')) c.style.setProperty('--i', String(k++)); });
+  });
   if (reduce || !('IntersectionObserver' in window)) { each(rv, function (el) { el.className += ' is-in'; }); }
   else {
     var io = new IntersectionObserver(function (en) { each(en, function (e) { if (e.isIntersecting) { e.target.className += ' is-in'; io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
