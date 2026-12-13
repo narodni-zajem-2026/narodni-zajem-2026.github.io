@@ -120,7 +120,10 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 .nz-p-buducnost .nz-pill{background:#F90104;color:#fff}
 @media (max-width:900px){.nz-goals{grid-template-columns:1fr;max-width:620px;margin:0 auto}}
 /* commitments */
-.nz-commits{display:grid;gap:22px}
+.nz-commits{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;align-items:stretch}
+.nz-commits>li{grid-column:span 2}
+.nz-commits>li:nth-child(5){grid-column:2/4}
+@media (max-width:860px){.nz-commits{grid-template-columns:1fr}.nz-commits>li,.nz-commits>li:nth-child(5){grid-column:auto}}
 .nz-commit{display:flex;gap:26px;align-items:flex-start}
 .nz-commit .nz-h3{font-size:23px}
 .nz-num{flex:0 0 auto;width:60px;height:60px;border-radius:50%;background:#F90104;color:#fff;display:flex;align-items:center;justify-content:center;font:800 26px Montserrat,Arial,sans-serif;box-shadow:0 8px 20px rgba(249,1,4,.25)}
@@ -226,7 +229,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 </section>
 
 <section id="zavazky" class="nz-band nz-light" aria-labelledby="h-zavazky">
-<div class="nz-wrap nz-narrow">
+<div class="nz-wrap">
 <h2 id="h-zavazky" class="nz-h2" data-reveal>Co konkrétně uděláme</h2>
 <ol class="nz-commits" role="list">
 <li class="nz-card nz-commit" data-reveal>
