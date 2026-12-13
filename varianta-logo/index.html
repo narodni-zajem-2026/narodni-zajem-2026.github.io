@@ -652,14 +652,13 @@ html{scroll-padding-top:100px}
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
       var off = window.pageYOffset - rootTop, phase = reduce ? 0 : now / 1000 * 0.35;
-      var TAPER = 36 / STEP, prev = null;
+      var TAPER = 140 / STEP, prev = null;
       for (var i = 0; i < n; i++) {
         // normála z delšího úseku, aby se okraje v zatáčkách nekroutily
         var p = pts[i], a = pts[Math.max(0, i - 4)], b = pts[Math.min(pts.length - 1, i + 4)];
         var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
         var s = i * STEP, c = Math.cos(s / TWIST_LEN * Math.PI - phase);
-        // krátké zaoblené zakončení místo dlouhého klínu
-        var tp = Math.sqrt(Math.min(1, (n - i) / TAPER, (i + 4) / TAPER));
+        var tp = Math.min(1, (n - i) / TAPER, (i + 4) / TAPER);
         // šířka se mění plynule a nikdy neklesne k nule, takže stuha nevypadá přerušeně
         // při přetočení se stuha zúží skoro do čáry a v ohybu ztmavne, jako ve stuze loga
         var hw = HALF * (0.16 + 0.84 * c * c) * tp;
