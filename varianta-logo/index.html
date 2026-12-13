@@ -583,32 +583,32 @@ html{scroll-padding-top:100px}
       rootTop = root.getBoundingClientRect().top + window.pageYOffset;
       var secs = document.querySelectorAll('.nz-hero, .nz-band'), ys = [];
       for (var i = 0; i < secs.length; i++) { var r = secs[i].getBoundingClientRect(); ys.push(r.bottom + window.pageYOffset - rootTop); }
-      var A = 40, R = 190, P = [], y0 = ys[0];
-      // zatáčka jako čtvrtkruh s poloměrem R: všechny zatáčky stejné
-      function arc(cx, cy, a0, a1) { for (var j = 0; j <= 8; j++) { var t = a0 + (a1 - a0) * j / 8; P.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } }
-      var PI = Math.PI;
-      // vyjede z pravého okraje pod úvodem, vlní se doleva a obloukem se stočí dolů
-      // vyjede z pravého okraje výš (vedle tlačítek je volno), hned zahne dolů pod tlačítka a vlní se doleva
+      var A = 40, R = 190, P = [], y0 = ys[0], PI = Math.PI;
+      // trasa se skládá z přesných dílů bez splinu: rovné úseky, čtvrtkruhy a vlny s vodorovnými konci.
+      // Na každém styku mají díly stejný směr, takže stuha se nikde nezlomí ani nepřekroutí.
+      function line(x0, y0_, x1, y1) { var L = Math.hypot(x1 - x0, y1 - y0_), n = Math.max(1, Math.ceil(L / 3)); for (var j = 1; j <= n; j++) P.push([x0 + (x1 - x0) * j / n, y0_ + (y1 - y0_) * j / n]); }
+      function arc(cx, cy, a0, a1) { var n = Math.ceil(Math.abs(a1 - a0) * R / 3); for (var j = 1; j <= n; j++) { var t = a0 + (a1 - a0) * j / n; P.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } }
+      // vlna z (xa, ya) do (xb, yb): začíná i končí vodorovně, uprostřed jedno měkké S
+      function wave(xa, ya, xb, yb, amp) { var L = Math.abs(xb - xa), n = Math.ceil(L / 3); for (var j = 1; j <= n; j++) { var t = j / n, sm = t * t * (3 - 2 * t), sp = Math.sin(PI * t); P.push([xa + (xb - xa) * t, ya + (yb - ya) * sm + amp * Math.sin(2 * PI * t) * sp * sp]); } }
+      // začátek: z pravého okraje výš, plynule klesne pod tlačítka úvodu a vlní se doleva
       var ys0 = y0 + 8;
-      P.push([W + 100, y0 - 190], [W - 30, y0 - 150], [W - 120, y0 - 60], [W * 0.8, ys0 - 4], [W * 0.62, ys0 + 14], [W * 0.45, ys0 - 6], [W * 0.3, ys0 + 6]);
-      arc(xL + R, ys0 + R, -PI / 2, -PI); // z vodorovné doleva do svislé dolů
-      var left = true;
+      P.push([W + 100, ys0 - 150]);
+      wave(W + 100, ys0 - 150, xL + R, ys0, A);
+      arc(xL + R, ys0 + R, -PI / 2, -PI);
+      var cx = xL, cy = ys0 + R, left = true;
       for (var k = 1; k < ys.length - 1; k++) {
-        var y = ys[k], dir = left ? 1 : -1, x1 = left ? xL : xR, x2 = left ? xR : xL, xm = (x1 + x2) / 2, w = Math.abs(x2 - x1);
-        // ze svislé do vodorovné
-        if (left) arc(x1 + R, y - R, PI, PI / 2); else arc(x1 - R, y - R, 0, PI / 2);
-        // souměrná vlna uprostřed
-        P.push([xm - dir * w * 0.22, y + A * 0.5], [xm, y], [xm + dir * w * 0.22, y - A * 0.5]);
-        // z vodorovné do svislé
-        if (left) arc(x2 - R, y + R, -PI / 2, 0); else arc(x2 + R, y + R, -PI / 2, -PI);
-        left = !left;
+        var y = ys[k], x1 = left ? xL : xR, x2 = left ? xR : xL;
+        line(cx, cy, x1, y - R);
+        if (left) { arc(x1 + R, y - R, PI, PI / 2); wave(x1 + R, y, x2 - R, y, A); arc(x2 - R, y + R, -PI / 2, 0); }
+        else { arc(x1 - R, y - R, 0, PI / 2); wave(x1 - R, y, x2 + R, y, -A); arc(x2 + R, y + R, -PI / 2, -PI); }
+        cx = x2; cy = y + R; left = !left;
       }
-      // na konci se stejným obloukem stočí ven do okraje
-      var yl = ys[ys.length - 1], xe = left ? xL : xR;
-      yl -= 40;
-      if (left) { arc(xe - R, yl - R, 0, PI / 2); P.push([-120, yl]); }
-      else { arc(xe + R, yl - R, PI, PI / 2); P.push([W + 120, yl]); }
-      pts = resample(catmull(P, 6));
+      // konec: stejný oblouk ven do nejbližšího okraje
+      var yl = ys[ys.length - 1] - 40, xe = left ? xL : xR;
+      line(cx, cy, xe, yl - R);
+      if (left) { arc(xe - R, yl - R, 0, PI / 2); line(xe - R, yl, -120, yl); }
+      else { arc(xe + R, yl - R, PI, PI / 2); line(xe + R, yl, W + 120, yl); }
+      pts = resample(P);
       // rovnoměrná rychlost = přímka proložená průběhem stuhy (nejmenší čtverce), omezená tak, aby hrot zůstal mezi 20 a 90 % výšky okna
       var N = pts.length, Sx = 0, Sy = 0, Sxx = 0, Sxy = 0; smap = [];
       for (var m = 0; m < N; m++) { var yy = pts[m][1] + rootTop - vh * 0.65; Sx += m; Sy += yy; Sxx += m * m; Sxy += m * yy; }
@@ -655,7 +655,7 @@ html{scroll-padding-top:100px}
       var TAPER = 140 / STEP, prev = null;
       for (var i = 0; i < n; i++) {
         // normála z delšího úseku, aby se okraje v zatáčkách nekroutily
-        var p = pts[i], a = pts[Math.max(0, i - 4)], b = pts[Math.min(pts.length - 1, i + 4)];
+        var p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
         var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
         var s = i * STEP, c = Math.cos(s / TWIST_LEN * Math.PI - phase);
         var tp = Math.min(1, (n - i) / TAPER, (i + 4) / TAPER);
