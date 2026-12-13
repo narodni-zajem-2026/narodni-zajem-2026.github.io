@@ -199,6 +199,13 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 .js .nz-pill[data-reveal]{transform:translate3d(0,-24px,0) scale(.9)}
 .js [data-reveal].is-in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.js [data-reveal],.js .nz-h2[data-reveal],.js .nz-pill[data-reveal]{opacity:1;transform:none;transition:none}}
+
+/* menu stále viditelné */
+.nz-header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(6,19,87,.08),0 8px 24px rgba(14,35,64,.06)}
+.nz-header-in{padding-top:10px;padding-bottom:10px}
+.nz-header .nz-logo{height:72px}
+@media (max-width:600px){.nz-header .nz-logo{height:56px}}
+html{scroll-padding-top:100px}
 </style>
 </head>
 <body id="top">
@@ -515,8 +522,8 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
     root.insertBefore(cv, document.getElementById('nz-bg').nextSibling);
     var ctx = cv.getContext('2d');
     // barvy změřené ve stuze loga, v pořadí jak jdou za sebou
-    var PAL = [[5,89,188],[8,152,255],[4,207,255],[8,152,255],[5,89,188],[3,47,117],[255,3,3],[255,60,50],[255,3,3],[3,47,117]];
-    var STEP = 4, COLOR_LEN = 1500, TWIST_LEN = 640, HALF = 25, curL = 0;
+    var PAL = [[3,47,117],[5,89,188],[8,152,255],[4,207,255],[8,152,255],[5,89,188],[3,47,117],[175,6,7],[255,3,3],[255,3,3],[175,6,7]];
+    var STEP = 3, COLOR_LEN = 1500, TWIST_LEN = 640, HALF = 25, curL = 0;
     var pts = [], cum = [], ready = false, vw = 0, vh = 0, dpr = 1, rootTop = 0, startY = 0, endY = 1;
     function catmull(P, segs) {
       var out = [];
@@ -558,7 +565,8 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
       var left = true;
       for (var k = 1; k < ys.length - 1; k++) {
         var y = ys[k], x1 = left ? xL : xR, x2 = left ? xR : xL, w = x2 - x1;
-        P.push([x1, y - 170], [x1 + w * 0.06, y - A + 8], [x1 + w * 0.3, y + A * 0.5], [x1 + w * 0.5, y], [x1 + w * 0.7, y - A * 0.5], [x2 - w * 0.06, y + A - 8], [x2, y + 170]);
+        // středově souměrná vlna: obě zatáčky (ze svislé do vodorovné a zpět) mají stejný široký oblouk
+        P.push([x1, y - 160], [x1 + w * 0.08, y + A * 0.4], [x1 + w * 0.3, y + A * 0.55], [x1 + w * 0.5, y], [x1 + w * 0.7, y - A * 0.55], [x2 - w * 0.08, y - A * 0.4], [x2, y + 160]);
         left = !left;
       }
       // na konci odejde do okraje
@@ -581,13 +589,14 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
       if (f <= 0) return 0;
       var tip = startY + f * (endY - startY) + 120, n = 0;
       for (var i = 0; i < pts.length; i++) { if (pts[i][1] <= tip || i < 40) n = i; else if (pts[i][1] > tip + 300) break; }
-      return n;
+      // půl podle výšky, půl podle délky: stuha nikde nezrychlí skokem a hrot zůstane na obrazovce
+      return 0.5 * n + 0.5 * f * pts.length;
     }
     function draw(now) {
       if (!ready) return;
       // plynulé dobíhání: hrot se k cíli přibližuje postupně a s omezenou rychlostí, žádné skoky v zatáčkách
       var target = targetCount();
-      if (reduce) curL = target; else { var dl = (target - curL) * 0.06; var cap = 3.2; curL += Math.max(-cap * 2, Math.min(cap, dl)); if (Math.abs(target - curL) < 0.5) curL = target; }
+      if (reduce) curL = target; else { curL += (target - curL) * 0.1; if (Math.abs(target - curL) < 0.5) curL = target; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
@@ -599,8 +608,9 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
         var s = i * STEP, c = Math.cos(s / TWIST_LEN * Math.PI - phase);
         var tp = Math.min(1, (n - i) / TAPER, (i + 4) / TAPER);
         // šířka se mění plynule a nikdy neklesne k nule, takže stuha nevypadá přerušeně
-        var hw = HALF * (0.42 + 0.58 * Math.abs(c)) * tp;
-        var shade = c >= 0 ? 1 + 0.28 * c : 0.86 + 0.14 * (1 + c);
+        // při přetočení se stuha zúží skoro do čáry a v ohybu ztmavne, jako ve stuze loga
+        var hw = HALF * (0.08 + 0.92 * Math.abs(c)) * tp;
+        var shade = 0.72 + 0.28 * Math.abs(c);
         var cur = [p[0] + nx * hw, p[1] - off + ny * hw, p[0] - nx * hw, p[1] - off - ny * hw];
         if (prev && !(p[1] - off < -80 && prev[1] < -80) && !(p[1] - off > vh + 80 && prev[1] > vh + 80)) {
           ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.lineTo(cur[2], cur[3]); ctx.lineTo(prev[2], prev[3]); ctx.closePath();
@@ -628,7 +638,12 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
   });
   if (reduce || !('IntersectionObserver' in window)) { each(rv, function (el) { el.className += ' is-in'; }); }
   else {
-    var io = new IntersectionObserver(function (en) { each(en, function (e) { if (e.isIntersecting) { e.target.className += ' is-in'; io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    // při scrollu zpět nahoru se dlaždice pod okrajem obrazovky zase schovají
+    var io = new IntersectionObserver(function (en) { each(en, function (e) {
+      var el = e.target;
+      if (e.isIntersecting) { if (!/\bis-in\b/.test(el.className)) el.className += ' is-in'; }
+      else if (e.boundingClientRect.top > 0) el.className = el.className.replace(/\s*is-in\b/g, '');
+    }); }, { rootMargin: '0px 0px -8% 0px' });
     each(rv, function (el) { io.observe(el); });
   }
 })();
