@@ -591,9 +591,14 @@ html{scroll-padding-top:100px}
       // vlna z (xa, ya) do (xb, yb): začíná i končí vodorovně, uprostřed jedno měkké S
       function wave(xa, ya, xb, yb, amp) { var L = Math.abs(xb - xa), n = Math.ceil(L / 3); for (var j = 1; j <= n; j++) { var t = j / n, sm = t * t * (3 - 2 * t), sp = Math.sin(PI * t); P.push([xa + (xb - xa) * t, ya + (yb - ya) * sm + amp * Math.sin(2 * PI * t) * sp * sp]); } }
       // začátek: z pravého okraje výš, plynule klesne pod tlačítka úvodu a vlní se doleva
-      var ys0 = y0 + 8;
-      P.push([W + 100, ys0 - 150]);
-      wave(W + 100, ys0 - 150, xL + R, ys0, A);
+      // klesání je krátké a celé vpravo od tlačítek: začne nad úrovní tlačítek, pod ně se dostane až za jejich pravým okrajem
+      var ys0 = y0 + 20, bR = 0, ab = document.querySelectorAll('.nz-actions a');
+      for (var q = 0; q < ab.length; q++) bR = Math.max(bR, ab[q].getBoundingClientRect().right);
+      if (!bR) bR = W - 400;
+      var xs = W + 100, xe = Math.max(bR + 40, xs - 500);
+      P.push([xs, ys0 - 200]);
+      wave(xs, ys0 - 200, xe, ys0, 0);
+      wave(xe, ys0, xL + R, ys0, -A * 0.6);
       arc(xL + R, ys0 + R, -PI / 2, -PI);
       var cx = xL, cy = ys0 + R, left = true;
       for (var k = 1; k < ys.length - 1; k++) {
