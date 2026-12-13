@@ -181,8 +181,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 @media (max-width:640px){.nz-dark{background-size:100% 40px,100% 40px,100% calc(100% - 78px)}}
 
 /* stuha v barvách loga */
-.nz-ribbon{position:absolute;top:0;left:0;z-index:0;pointer-events:none;overflow:visible}
-.nz-ribbon path{fill:none;stroke-width:9;stroke-linecap:round}
+.nz-ribbon{position:fixed;top:0;left:0;z-index:0;pointer-events:none}
 @media (max-width:999px){.nz-ribbon{display:none}}
 .nz-light .nz-avatar{background:#061357;color:#fff}
 .nz-band{padding:96px 0}
@@ -493,66 +492,119 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
   document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.keyCode === 27) && current) closeDialog(); });
   // a shared link straight to a document (…#dokument-charta-2020) opens it
   if (location.hash && document.getElementById(location.hash.slice(1)) && /^#dokument-/.test(location.hash)) openDialog(location.hash.slice(1));
-  // ---- stuha v barvách loga: vede mezi sekcemi, kreslí se při scrollu ----
+  // ---- stuha v barvách loga: vyjede z pravého okraje, vine se stránkou, otáčí se kolem své osy ----
   (function () {
     var root = document.querySelector('.nz-root');
-    if (!root || !document.createElementNS || !window.requestAnimationFrame) return;
-    var NS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'nz-ribbon'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
-    svg.innerHTML = '<defs><linearGradient id="nzRib" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000"><stop offset="0" stop-color="#061357"/><stop offset=".5" stop-color="#018AFB"/><stop offset="1" stop-color="#F90104"/></linearGradient></defs><path stroke="url(#nzRib)"/>';
-    root.insertBefore(svg, document.getElementById('nz-bg').nextSibling);
-    var path = svg.querySelector('path'), grad = svg.querySelector('linearGradient');
-    var samples = [], total = 0, ticking = false;
+    var cv = document.createElement('canvas');
+    if (!root || !cv.getContext || !window.requestAnimationFrame) return;
+    cv.className = 'nz-ribbon'; cv.setAttribute('aria-hidden', 'true');
+    root.insertBefore(cv, document.getElementById('nz-bg').nextSibling);
+    var ctx = cv.getContext('2d');
+    // barvy změřené ve stuze loga, v pořadí jak jdou za sebou
+    var PAL = [[3,47,117],[5,89,188],[8,152,255],[4,207,255],[8,152,255],[5,89,188],[3,47,117],[255,3,3],[233,8,9],[255,3,3]];
+    var STEP = 4, COLOR_LEN = 1500, TWIST_LEN = 520, HALF = 17;
+    var pts = [], cum = [], ready = false, vw = 0, vh = 0, dpr = 1, rootTop = 0, startY = 0, endY = 1;
+    function catmull(P, segs) {
+      var out = [];
+      for (var i = 0; i < P.length - 1; i++) {
+        var p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || P[i + 1];
+        for (var t = 0; t < 1; t += 1 / segs) {
+          var t2 = t * t, t3 = t2 * t;
+          out.push([
+            0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+            0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+          ]);
+        }
+      }
+      out.push(P[P.length - 1]);
+      return out;
+    }
+    function resample(raw) {
+      // body ve stejné vzdálenosti STEP, ať je otáčení i barva rovnoměrná
+      var res = [raw[0]], acc = 0;
+      for (var i = 1; i < raw.length; i++) {
+        var a = res[res.length - 1], b = raw[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy);
+        while (d >= STEP) { var k = STEP / d; a = [a[0] + dx * k, a[1] + dy * k]; res.push(a); dx = b[0] - a[0]; dy = b[1] - a[1]; d = Math.sqrt(dx * dx + dy * dy); }
+      }
+      return res;
+    }
     function build() {
-      var W = root.clientWidth, H = root.scrollHeight;
-      if (W < 1000) return;
-      svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      grad.setAttribute('y2', H);
-      var g = Math.max(36, (W - 1160) / 4 + 12), xL = g, xR = W - g;
-      var rt = root.getBoundingClientRect().top;
-      var secs = document.querySelectorAll('.nz-hero, .nz-band');
-      var ys = [];
-      for (var i = 0; i < secs.length; i++) { var r = secs[i].getBoundingClientRect(); ys.push(r.bottom - rt); }
-      ys.pop(); // za poslední sekcí už stuha nepokračuje
-      var A = 70, d = '', left = true;
-      var y0 = ys[0];
-      d = 'M' + (W * 0.22) + ' ' + (y0 - 40);
-      // první vlna pod úvodem: od středu doleva neprochází celou šířkou, jde doprava
-      d += ' C' + (W * 0.36) + ' ' + (y0 + 30) + ' ' + (W * 0.6) + ' ' + (y0 - 50) + ' ' + xR + ' ' + (y0 + A);
-      left = false;
-      for (var k = 1; k < ys.length; k++) {
-        var y = ys[k], x1 = left ? xL : xR, x2 = left ? xR : xL, xm = (x1 + x2) / 2, w = (x2 - x1);
-        d += ' L' + x1 + ' ' + (y - A);
-        d += ' C' + x1 + ' ' + (y - 10) + ' ' + (xm - w * 0.28) + ' ' + (y + 46) + ' ' + xm + ' ' + y;
-        d += ' C' + (xm + w * 0.28) + ' ' + (y - 46) + ' ' + x2 + ' ' + (y + 10) + ' ' + x2 + ' ' + (y + A);
+      vw = window.innerWidth; vh = window.innerHeight;
+      if (vw < 1000) { ready = false; cv.style.display = 'none'; return; }
+      cv.style.display = '';
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+      var W = root.clientWidth, g = Math.max(46, (W - 1160) / 4 + 14), xL = g, xR = W - g;
+      rootTop = root.getBoundingClientRect().top + window.pageYOffset;
+      var secs = document.querySelectorAll('.nz-hero, .nz-band'), ys = [];
+      for (var i = 0; i < secs.length; i++) { var r = secs[i].getBoundingClientRect(); ys.push(r.bottom + window.pageYOffset - rootTop); }
+      var A = 46, P = [], y0 = ys[0];
+      // vyjede z pravého okraje pod úvodem a vlnou přejde doleva
+      P.push([W + 80, y0 - 70], [W - 40, y0 - 60], [W * 0.72, y0 - 18], [W * 0.5, y0 + 10], [W * 0.28, y0 - 22], [xL + 60, y0 + 30], [xL, y0 + 110]);
+      var left = true;
+      for (var k = 1; k < ys.length - 1; k++) {
+        var y = ys[k], x1 = left ? xL : xR, x2 = left ? xR : xL, w = x2 - x1;
+        P.push([x1, y - 170], [x1 + w * 0.06, y - A + 8], [x1 + w * 0.3, y + A * 0.5], [x1 + w * 0.5, y], [x1 + w * 0.7, y - A * 0.5], [x2 - w * 0.06, y + A - 8], [x2, y + 170]);
         left = !left;
       }
-      var last = ys[ys.length - 1] + A + 260;
-      d += ' L' + (left ? xL : xR) + ' ' + last;
-      path.setAttribute('d', d);
-      total = path.getTotalLength();
-      samples = [];
-      for (var l = 0; l <= total; l += 6) samples.push([l, path.getPointAtLength(l).y]);
-      path.style.strokeDasharray = total + ' ' + total;
-      update();
+      // na konci odejde do okraje
+      var yl = ys[ys.length - 1], xe = left ? xL : xR, out = left ? -80 : W + 80;
+      P.push([xe, yl - 90], [(xe + out) / 2, yl + 20], [out, yl + 60]);
+      pts = resample(catmull(P, 24));
+      startY = y0 - 260; endY = yl + 60;
+      ready = true; draw(performance.now());
     }
-    function update() {
-      ticking = false;
-      if (!samples.length) return;
-      if (reduce) { path.style.strokeDashoffset = '0'; return; }
-      var target = window.pageYOffset + window.innerHeight * 0.72 - (root.getBoundingClientRect().top + window.pageYOffset);
-      var L = 0;
-      for (var i = 0; i < samples.length; i++) { if (samples[i][1] <= target) L = samples[i][0]; else if (samples[i][1] > target + 400) break; }
-      path.style.strokeDashoffset = String(total - L);
+    function col(s, shade) {
+      var u = (s / COLOR_LEN) % 1 * PAL.length, i = Math.floor(u), f = u - i, a = PAL[i], b = PAL[(i + 1) % PAL.length];
+      return 'rgb(' + Math.round((a[0] + (b[0] - a[0]) * f) * shade) + ',' + Math.round((a[1] + (b[1] - a[1]) * f) * shade) + ',' + Math.round((a[2] + (b[2] - a[2]) * f) * shade) + ')';
     }
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    function drawnCount() {
+      if (reduce) return pts.length;
+      var max = Math.max(1, document.documentElement.scrollHeight - vh), f = Math.min(1, window.pageYOffset / max);
+      if (f <= 0) return 0;
+      // hrot stuhy vždy ve výhledu: od startY plynule až ke konci stránky
+      var tip = startY + f * (endY - startY) + 120, n = 0;
+      for (var i = 0; i < pts.length; i++) { if (pts[i][1] <= tip || i < 40 && f > 0.002) n = i; else if (pts[i][1] > tip + 300) break; }
+      return n;
+    }
+    function draw(now) {
+      if (!ready) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      var n = drawnCount(); if (n < 2) return;
+      var off = window.pageYOffset - rootTop, phase = reduce ? 0 : now / 1000 * 0.9;
+      var TAPER = 60;
+      for (var i = 1; i < n; i++) {
+        var p = pts[i], q = pts[i - 1], sy = p[1] - off;
+        if (sy < -60 || sy > vh + 60) continue;
+        var dx = p[0] - q[0], dy = p[1] - q[1], d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
+        var s = i * STEP, th = s / TWIST_LEN * Math.PI - phase, c = Math.cos(th);
+        var tp = Math.min(1, (n - i) / (TAPER / STEP), i / (TAPER / STEP));
+        var hw = HALF * (0.12 + 0.88 * Math.abs(c)) * tp, shade = c >= 0 ? 0.88 + 0.12 * c : 0.62 + 0.2 * -c;
+        var pq = q, dq = i > 1 ? pts[i - 2] : q, ex = q[0] - dq[0], ey = q[1] - dq[1], ed = Math.sqrt(ex * ex + ey * ey) || 1;
+        var th0 = (s - STEP) / TWIST_LEN * Math.PI - phase, c0 = Math.cos(th0), tp0 = Math.min(1, (n - i + 1) / (TAPER / STEP), (i - 1) / (TAPER / STEP));
+        var hw0 = HALF * (0.12 + 0.88 * Math.abs(c0)) * tp0, mx = i > 1 ? -ey / ed : nx, my = i > 1 ? ex / ed : ny;
+        // pořadí okrajů podle znaménka kosinu: při přetočení se stuha "překlopí"
+        var sg = c >= 0 ? 1 : -1, sg0 = c0 >= 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(q[0] + mx * hw0 * sg0, q[1] - off + my * hw0 * sg0);
+        ctx.lineTo(p[0] + nx * hw * sg, sy + ny * hw * sg);
+        ctx.lineTo(p[0] - nx * hw * sg, sy - ny * hw * sg);
+        ctx.lineTo(q[0] - mx * hw0 * sg0, q[1] - off - my * hw0 * sg0);
+        ctx.closePath();
+        var cc = col(s, shade); ctx.fillStyle = cc; ctx.strokeStyle = cc; ctx.lineWidth = 0.8;
+        ctx.fill(); ctx.stroke();
+      }
+    }
+    function loop(now) { draw(now); if (!reduce) requestAnimationFrame(loop); }
+    window.addEventListener('scroll', function () { if (reduce) draw(0); }, { passive: true });
     var t; function rebuild() { clearTimeout(t); t = setTimeout(build, 120); }
     window.addEventListener('resize', rebuild);
     each(document.querySelectorAll('details'), function (el) { el.addEventListener('toggle', rebuild); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
     window.addEventListener('load', build);
     build();
+    requestAnimationFrame(loop);
   })();
   // ---- reveals ----
   window.nzRv = true;
