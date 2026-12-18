@@ -177,7 +177,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 .js [data-reveal].is-in{opacity:1;transform:none}
 .nz-card.is-in:hover{transform:translateY(-4px)}
 @media (prefers-reduced-motion:reduce){.js [data-reveal]{opacity:1;transform:none;transition:none}.nz-card:hover,.nz-card.is-in:hover{transform:none}}
-@media (max-width:640px){.nz-band{padding:68px 0}.nz-dark{padding:120px 0}.nz-h2{margin-bottom:32px}}
+@media (max-width:640px){.nz-band{padding:84px 0}.nz-dark{padding:120px 0}.nz-h2{margin-bottom:32px}}
 @media (max-width:640px){.nz-dark{background-size:100% 40px,100% 40px,100% calc(100% - 78px)}}
 
 /* stuha v barvách loga */
@@ -595,7 +595,7 @@ html{scroll-padding-top:100px}
     function build() {
       vw = window.innerWidth; vh = window.innerHeight;
       // pod 1000 px jede užší stuha těsně po okraji, s menšími oblouky, aby se vešla do mezer mezi oddíly
-      var small = vw < 1000; HALF = small ? (vw < 640 ? 13 : 18) : 25; WMIN = small ? 0.5 : 0.16;
+      var small = vw < 1000; HALF = small ? (vw < 640 ? 16 : 20) : 25; WMIN = small ? 0.5 : 0.16;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
       var W = root.clientWidth, g = small ? 12 : Math.max(46, (W - 1160) / 4 + 14), xL = g, xR = W - g;
@@ -618,12 +618,13 @@ html{scroll-padding-top:100px}
       segId = null;
       if (small) {
         // úzké obrazovky: silnější stuha jde jen mezi oddíly, pokaždé šikmo z jednoho okraje do druhého a střídá směr
-        var D = vw < 640 ? 34 : 54, pieces = [], sid = []; segS = []; segL = []; segY = [];
+        var D = vw < 640 ? 26 : 36, AW = vw < 640 ? 18 : 26, pieces = [], sid = []; segS = []; segL = []; segY = [];
         for (var kk = 0; kk < ys.length - 1; kk++) {
           var yk = ys[kk] + (kk === 0 ? (vw < 640 ? 8 : 26) : 0);
           P = [];
-          if (kk % 2 === 0) { P.push([W + 40, yk - D]); wave(W + 40, yk - D, -40, yk + D, 0); }
-          else { P.push([-40, yk - D]); wave(-40, yk - D, W + 40, yk + D, 0); }
+          // šikmý pás s výraznou vlnou (zhruba jedna a čtvrt vlny na šířku obrazovky), každý druhý zrcadlově
+          var nn = Math.ceil((W + 80) / 3), dir = kk % 2 === 0 ? -1 : 1, x0s = dir < 0 ? W + 40 : -40;
+          for (var j2 = 0; j2 <= nn; j2++) { var tt = j2 / nn; P.push([x0s + dir * (W + 80) * tt, yk - D + 2 * D * tt + AW * Math.sin(2 * PI * 1.25 * tt + 0.6)]); }
           var rs = resample(P);
           segS.push(pieces.length); segL.push(rs.length); segY.push(yk);
           for (var jj = 0; jj < rs.length; jj++) { pieces.push(rs[jj]); sid.push(kk); }
