@@ -242,7 +242,8 @@ html{scroll-padding-top:100px}
 .nz-commits>li:nth-child(1),.nz-commits>li:nth-child(3),.nz-commits>li:nth-child(4){background:#e3effc!important}
 .nz-commits>li:nth-child(1) .nz-details,.nz-commits>li:nth-child(3) .nz-details,.nz-commits>li:nth-child(4) .nz-details{background:#fff}
 @media (max-width:860px){.nz-commits{grid-template-columns:1fr}.nz-commits>li:nth-child(n){background:rgba(255,255,255,.92)!important}.nz-commits>li:nth-child(odd){background:#e3effc!important}}
-@media (max-width:640px){.nz-commit{display:block}.nz-num,.nz-commits>li:first-child .nz-num{text-align:left;font-size:72px;min-width:0;margin-bottom:10px}}
+/* mobil: číslo vlevo vedle nadpisu, text pod nimi přes celou šířku dlaždice */
+@media (max-width:640px){.nz-commit{grid-template-columns:auto 1fr;gap:0 16px;align-items:center}.nz-commit>div{display:contents}.nz-commit>div>*{grid-column:1/-1}.nz-commit>div>.nz-h3,.nz-commits>li:first-child .nz-h3{grid-column:2;margin:0;font-size:22px}.nz-commit>div>.nz-h3+p{margin-top:16px}.nz-num,.nz-commits>li:first-child .nz-num{text-align:left;font-size:64px;min-width:0;line-height:.9}}
 /* petice: hlavní věta přímo v panelu */
 .nz-petition-h{margin:0 auto 18px;max-width:760px;text-wrap:balance;color:#fff;font:800 clamp(28px,3.6vw,44px)/1.15 Montserrat,Arial,sans-serif;letter-spacing:-.02em}
 .nz-petition{padding-top:56px;padding-bottom:56px}
@@ -626,7 +627,7 @@ html{scroll-padding-top:100px}
           var rs = resample(P);
           segS.push(pieces.length); segL.push(rs.length); segY.push(yk);
           for (var jj = 0; jj < rs.length; jj++) { pieces.push(rs[jj]); sid.push(kk); }
-          if (kk === 0) restN = pieces.length - 1;
+          if (kk === 0) restN = Math.floor(rs.length / 2); // v klidu je vidět jen první polovina prvního pásu
         }
         pts = pieces; segId = sid;
         yl = ys[ys.length - 2];
