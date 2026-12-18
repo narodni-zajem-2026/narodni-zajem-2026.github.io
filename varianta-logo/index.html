@@ -645,6 +645,26 @@ html{scroll-padding-top:100px}
       if (shade > 1) { var w = shade - 1; r += (255 - r) * w; g += (255 - g) * w; bl += (255 - bl) * w; } else { r *= shade; g *= shade; bl *= shade; }
       return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(bl) + ')';
     }
+    // Barva jako u saténové stuhy v logu. Odstín (modrá nebo červená) se střídá po délce, světlost určuje natočení stuhy:
+    // v přetočení padá stín (#032F75, u červené #AF0607), na ploše obrácené ke světlu odlesk (#0898FF až #04CFFF, u červené čistá #FF0303).
+    // Všechny odstíny jsou změřené v logu, nic se nezesvětluje do bílé.
+    var BLUE = [[3, 47, 117], [5, 89, 188], [8, 152, 255], [4, 207, 255]], RED0 = [175, 6, 7], RED1 = [255, 3, 3];
+    function sstep(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+    function satin(s, c2) {
+      var u = (s / COLOR_LEN) % 1 * 11, lit = sstep(0.06, 0.9, c2);
+      // modrá část (u 0-6): pomalé vlnění mezi tmavší a světlejší polohou, v ní stíny a odlesky podle natočení
+      var slow = Math.sin(Math.PI * Math.min(1, u / 6)), t = Math.min(1, 0.22 * slow + lit * (0.36 + 0.42 * slow)) * 3;
+      var i = Math.min(2, Math.floor(t)), f = t - i, A0 = BLUE[i], B0 = BLUE[i + 1];
+      var r = A0[0] + (B0[0] - A0[0]) * f, g = A0[1] + (B0[1] - A0[1]) * f, b = A0[2] + (B0[2] - A0[2]) * f;
+      // červená část (u 7-10), na styku s modrou obě barvy ve stínu
+      var w = Math.max(0, Math.min(1, u - 6, 11 - u));
+      if (w > 0) {
+        var rl = lit * Math.max(0, Math.min(1, u - 7, 10 - u));
+        var rr = RED0[0] + (RED1[0] - RED0[0]) * rl, rg = RED0[1] + (RED1[1] - RED0[1]) * rl, rb = RED0[2] + (RED1[2] - RED0[2]) * rl;
+        w = w * w * (3 - 2 * w); r += (rr - r) * w; g += (rg - g) * w; b += (rb - b) * w;
+      }
+      return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+    }
     function targetCount() {
       if (reduce) return pts.length;
       var max = Math.max(1, document.documentElement.scrollHeight - vh), f = Math.min(1, window.pageYOffset / max);
@@ -666,7 +686,7 @@ html{scroll-padding-top:100px}
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
       var off = window.pageYOffset - rootTop, phase = reduce ? 0 : now / 1000 * 0.35;
-      var TAPER = 140 / STEP, prev = null;
+      var TAPER = 140 / STEP, prev = null, K = HALF < 20 ? 4 : 8, SKEW = HALF * 1.5;
       for (var i = 0; i < n; i++) {
         // normála z delšího úseku, aby se okraje v zatáčkách nekroutily
         var p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -676,11 +696,16 @@ html{scroll-padding-top:100px}
         // šířka se mění plynule a nikdy neklesne k nule, takže stuha nevypadá přerušeně
         // při přetočení se stuha zúží skoro do čáry a v ohybu ztmavne, jako ve stuze loga
         var hw = HALF * (0.16 + 0.84 * c * c) * tp;
-        var shade = 0.74 + 0.26 * c * c;
-        var cur = [p[0] + nx * hw, p[1] - off + ny * hw, p[0] - nx * hw, p[1] - off - ny * hw];
+        // okraje K proužků napříč stuhou; každý proužek má vlastní světlo, takže stíny a odlesky běží šikmo jako v logu
+        var cur = [];
+        for (var q = 0; q <= K; q++) { var v = -1 + 2 * q / K; cur.push(p[0] + nx * hw * v, p[1] - off + ny * hw * v); }
         if (prev && !(p[1] - off < -80 && prev[1] < -80) && !(p[1] - off > vh + 80 && prev[1] > vh + 80)) {
-          ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.lineTo(cur[2], cur[3]); ctx.lineTo(prev[2], prev[3]); ctx.closePath();
-          var cc = col(s, shade); ctx.fillStyle = cc; ctx.strokeStyle = cc; ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke();
+          for (var q2 = 0; q2 < K; q2++) {
+            var vc = -1 + (2 * q2 + 1) / K, cs = Math.cos((s + vc * SKEW) / TWIST_LEN * Math.PI - phase + 0.5);
+            var cc = satin(s, cs * cs), j = q2 * 2;
+            ctx.beginPath(); ctx.moveTo(prev[j], prev[j + 1]); ctx.lineTo(cur[j], cur[j + 1]); ctx.lineTo(cur[j + 2], cur[j + 3]); ctx.lineTo(prev[j + 2], prev[j + 3]); ctx.closePath();
+            ctx.fillStyle = cc; ctx.strokeStyle = cc; ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke();
+          }
         }
         prev = cur;
       }
