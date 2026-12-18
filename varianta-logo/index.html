@@ -623,9 +623,9 @@ html{scroll-padding-top:100px}
         for (var kk = 0; kk < ys.length - 1; kk++) {
           var yk = ys[kk] + (kk === 0 ? 10 : 0);
           P = [];
-          // šikmý pás s výraznou vlnou (zhruba jedna a půl vlny na šířku obrazovky), každý druhý zrcadlově
+          // šikmý pás s výraznou vlnou (jedna vlna na šířku obrazovky), každý druhý zrcadlově
           var nn = Math.ceil((W + 80) / 3), dir = kk % 2 === 0 ? -1 : 1, x0s = dir < 0 ? W + 40 : -40;
-          for (var j2 = 0; j2 <= nn; j2++) { var tt = j2 / nn; P.push([x0s + dir * (W + 80) * tt, yk - D + 2 * D * tt + AW * Math.sin(2 * PI * 1.5 * tt + 0.6)]); }
+          for (var j2 = 0; j2 <= nn; j2++) { var tt = j2 / nn; P.push([x0s + dir * (W + 80) * tt, yk - D + 2 * D * tt + AW * Math.sin(2 * PI * tt + 0.6)]); }
           var rs = resample(P);
           segS.push(pieces.length); segL.push(rs.length); segY.push(yk);
           for (var jj = 0; jj < rs.length; jj++) { pieces.push(rs[jj]); sid.push(kk); }
