@@ -177,7 +177,7 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 .js [data-reveal].is-in{opacity:1;transform:none}
 .nz-card.is-in:hover{transform:translateY(-4px)}
 @media (prefers-reduced-motion:reduce){.js [data-reveal]{opacity:1;transform:none;transition:none}.nz-card:hover,.nz-card.is-in:hover{transform:none}}
-@media (max-width:640px){.nz-band{padding:84px 0}.nz-dark{padding:120px 0}.nz-h2{margin-bottom:32px}}
+@media (max-width:640px){.nz-band{padding:96px 0}.nz-dark{padding:120px 0}.nz-h2{margin-bottom:32px}}
 @media (max-width:640px){.nz-dark{background-size:100% 40px,100% 40px,100% calc(100% - 78px)}}
 
 /* stuha v barvách loga */
@@ -247,6 +247,7 @@ html{scroll-padding-top:100px}
 /* petice: hlavní věta přímo v panelu */
 .nz-petition-h{margin:0 auto 18px;max-width:760px;text-wrap:balance;color:#fff;font:800 clamp(28px,3.6vw,44px)/1.15 Montserrat,Arial,sans-serif;letter-spacing:-.02em}
 .nz-petition{padding-top:56px;padding-bottom:56px}
+@media (max-width:999px){.nz-hero .nz-actions{margin-bottom:44px}}
 </style>
 </head>
 <body id="top">
@@ -618,13 +619,13 @@ html{scroll-padding-top:100px}
       segId = null;
       if (small) {
         // úzké obrazovky: silnější stuha jde jen mezi oddíly, pokaždé šikmo z jednoho okraje do druhého a střídá směr
-        var D = vw < 640 ? 26 : 36, AW = vw < 640 ? 18 : 26, pieces = [], sid = []; segS = []; segL = []; segY = [];
+        var D = vw < 640 ? 14 : 20, AW = vw < 640 ? 40 : 44, pieces = [], sid = []; segS = []; segL = []; segY = [];
         for (var kk = 0; kk < ys.length - 1; kk++) {
-          var yk = ys[kk] + (kk === 0 ? (vw < 640 ? 8 : 26) : 0);
+          var yk = ys[kk] + (kk === 0 ? 10 : 0);
           P = [];
-          // šikmý pás s výraznou vlnou (zhruba jedna a čtvrt vlny na šířku obrazovky), každý druhý zrcadlově
+          // šikmý pás s výraznou vlnou (zhruba jedna a půl vlny na šířku obrazovky), každý druhý zrcadlově
           var nn = Math.ceil((W + 80) / 3), dir = kk % 2 === 0 ? -1 : 1, x0s = dir < 0 ? W + 40 : -40;
-          for (var j2 = 0; j2 <= nn; j2++) { var tt = j2 / nn; P.push([x0s + dir * (W + 80) * tt, yk - D + 2 * D * tt + AW * Math.sin(2 * PI * 1.25 * tt + 0.6)]); }
+          for (var j2 = 0; j2 <= nn; j2++) { var tt = j2 / nn; P.push([x0s + dir * (W + 80) * tt, yk - D + 2 * D * tt + AW * Math.sin(2 * PI * 1.5 * tt + 0.6)]); }
           var rs = resample(P);
           segS.push(pieces.length); segL.push(rs.length); segY.push(yk);
           for (var jj = 0; jj < rs.length; jj++) { pieces.push(rs[jj]); sid.push(kk); }
