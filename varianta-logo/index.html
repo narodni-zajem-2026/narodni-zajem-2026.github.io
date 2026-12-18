@@ -648,20 +648,24 @@ html{scroll-padding-top:100px}
     // Barva jako u saténové stuhy v logu. Odstín (modrá nebo červená) se střídá po délce, světlost určuje natočení stuhy:
     // v přetočení padá stín (#032F75, u červené #AF0607), na ploše obrácené ke světlu odlesk (#0898FF až #04CFFF, u červené čistá #FF0303).
     // Všechny odstíny jsou změřené v logu, nic se nezesvětluje do bílé.
-    var BLUE = [[3, 47, 117], [5, 89, 188], [8, 152, 255], [4, 207, 255]], RED0 = [175, 6, 7], RED1 = [255, 3, 3];
+    var BLUE = [[0, 38, 104], [5, 89, 188], [8, 152, 255], [4, 207, 255]], RED0 = [175, 6, 7], RED1 = [255, 3, 3];
     function sstep(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-    function satin(s, c2) {
-      var u = (s / COLOR_LEN) % 1 * 11, lit = sstep(0.06, 0.9, c2);
-      // modrá část (u 0-6): pomalé vlnění mezi tmavší a světlejší polohou, v ní stíny a odlesky podle natočení
-      var slow = Math.sin(Math.PI * Math.min(1, u / 6)), t = Math.min(1, 0.22 * slow + lit * (0.36 + 0.42 * slow)) * 3;
+    function satin(s, th) {
+      // th = úhel natočení stuhy v daném místě. Stín padá těsně za přetočením, úzký odlesk na ploše obrácené ke světlu.
+      var cl = Math.cos(th + 0.5), c2 = cl * cl, u = (s / COLOR_LEN) % 1 * 11, lit = sstep(0.0, 0.7, c2);
+      var sp = Math.cos(th - 0.25); sp = sp * sp; sp = sp * sp; sp = sp * sp * sp; // úzký pruh odlesku
+      // modrá část: ve stínu tmavomodrá z loga, na světle azurová, v odlesku světle azurová
+      // červená část zabírá u 6,5 až 10,5. Na styku jsou obě barvy ve stínu a přechod je krátký, takže nevzniká fialová, která v logu není.
+      var red = u > 6.5 && u < 10.5, ub = u < 6.5 ? u + 0.5 : u - 10.5;
+      var slow = Math.sin(Math.PI * Math.max(0, Math.min(1, ub / 7))), jb = sstep(0, 0.8, Math.min(ub, 7 - ub));
+      var t = Math.min(1, (lit * (0.42 + 0.24 * slow) + sp * (0.2 + 0.25 * slow)) * jb) * 3;
       var i = Math.min(2, Math.floor(t)), f = t - i, A0 = BLUE[i], B0 = BLUE[i + 1];
       var r = A0[0] + (B0[0] - A0[0]) * f, g = A0[1] + (B0[1] - A0[1]) * f, b = A0[2] + (B0[2] - A0[2]) * f;
-      // červená část (u 7-10), na styku s modrou obě barvy ve stínu
-      var w = Math.max(0, Math.min(1, u - 6, 11 - u));
+      var w = red ? sstep(0, 0.07, Math.min(u - 6.5, 10.5 - u)) * 0.5 + 0.5 : 0.5 - sstep(0, 0.07, Math.min(ub, 7 - ub)) * 0.5;
       if (w > 0) {
-        var rl = lit * Math.max(0, Math.min(1, u - 7, 10 - u));
+        var rl = red ? lit * sstep(0, 0.8, Math.min(u - 6.5, 10.5 - u)) : 0;
         var rr = RED0[0] + (RED1[0] - RED0[0]) * rl, rg = RED0[1] + (RED1[1] - RED0[1]) * rl, rb = RED0[2] + (RED1[2] - RED0[2]) * rl;
-        w = w * w * (3 - 2 * w); r += (rr - r) * w; g += (rg - g) * w; b += (rb - b) * w;
+        r += (rr - r) * w; g += (rg - g) * w; b += (rb - b) * w;
       }
       return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
     }
@@ -686,7 +690,7 @@ html{scroll-padding-top:100px}
       ctx.clearRect(0, 0, vw, vh);
       var n = Math.floor(curL); if (n < 2) return;
       var off = window.pageYOffset - rootTop, phase = reduce ? 0 : now / 1000 * 0.35;
-      var TAPER = 140 / STEP, prev = null, K = HALF < 20 ? 4 : 8, SKEW = HALF * 1.5;
+      var TAPER = 140 / STEP, prev = null, K = 4, SKEW = HALF * 2.2;
       for (var i = 0; i < n; i++) {
         // normála z delšího úseku, aby se okraje v zatáčkách nekroutily
         var p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
@@ -696,16 +700,13 @@ html{scroll-padding-top:100px}
         // šířka se mění plynule a nikdy neklesne k nule, takže stuha nevypadá přerušeně
         // při přetočení se stuha zúží skoro do čáry a v ohybu ztmavne, jako ve stuze loga
         var hw = HALF * (0.16 + 0.84 * c * c) * tp;
-        // okraje K proužků napříč stuhou; každý proužek má vlastní světlo, takže stíny a odlesky běží šikmo jako v logu
-        var cur = [];
-        for (var q = 0; q <= K; q++) { var v = -1 + 2 * q / K; cur.push(p[0] + nx * hw * v, p[1] - off + ny * hw * v); }
+        // barva se napříč stuhou mění plynulým přechodem (bez viditelných proužků); světlo běží šikmo jako v logu
+        var cur = [p[0] - nx * hw, p[1] - off - ny * hw, p[0] + nx * hw, p[1] - off + ny * hw];
         if (prev && !(p[1] - off < -80 && prev[1] < -80) && !(p[1] - off > vh + 80 && prev[1] > vh + 80)) {
-          for (var q2 = 0; q2 < K; q2++) {
-            var vc = -1 + (2 * q2 + 1) / K, cs = Math.cos((s + vc * SKEW) / TWIST_LEN * Math.PI - phase + 0.5);
-            var cc = satin(s, cs * cs), j = q2 * 2;
-            ctx.beginPath(); ctx.moveTo(prev[j], prev[j + 1]); ctx.lineTo(cur[j], cur[j + 1]); ctx.lineTo(cur[j + 2], cur[j + 3]); ctx.lineTo(prev[j + 2], prev[j + 3]); ctx.closePath();
-            ctx.fillStyle = cc; ctx.strokeStyle = cc; ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke();
-          }
+          var gr = ctx.createLinearGradient(cur[0], cur[1], cur[2], cur[3]);
+          for (var q = 0; q <= K; q++) { var vc = -1 + 2 * q / K; gr.addColorStop(q / K, satin(s, (s + vc * SKEW) / TWIST_LEN * Math.PI - phase)); }
+          ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(cur[0], cur[1]); ctx.lineTo(cur[2], cur[3]); ctx.lineTo(prev[2], prev[3]); ctx.closePath();
+          ctx.fillStyle = gr; ctx.strokeStyle = gr; ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke();
         }
         prev = cur;
       }
