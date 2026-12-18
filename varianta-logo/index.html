@@ -182,7 +182,6 @@ a:focus-visible,summary:focus-visible{outline:3px solid #018AFB;outline-offset:3
 
 /* stuha v barvách loga */
 .nz-ribbon{position:fixed;top:0;left:0;z-index:0;pointer-events:none}
-@media (max-width:999px){.nz-ribbon{display:none}}
 .nz-light .nz-avatar{background:#061357;color:#fff}
 .nz-band{padding:96px 0}
 
@@ -226,6 +225,13 @@ html{scroll-padding-top:100px}
 .nz-header{overflow:hidden}
 .nz-bg-hdr{position:absolute!important;top:0;left:0;right:0;width:auto;height:100vh;z-index:0;pointer-events:none}
 .nz-header .nz-header-in{position:relative;z-index:1}
+
+/* petice = vrchol stránky: tmavomodrý panel, bílý text (kontrast 16,96:1), červené tlačítko */
+.nz-petition{background:#061357;border-color:#061357;color:#fff;box-shadow:0 30px 80px rgba(6,19,87,.35)}
+.nz-petition .nz-h3,.nz-petition .nz-step-t,.nz-petition p{color:#fff}
+.nz-petition .nz-step-n{background:#fff;color:#061357}
+.nz-petition .nz-btn-red:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.nz-totop{border:2px solid #fff}
 </style>
 </head>
 <body id="top">
@@ -575,15 +581,15 @@ html{scroll-padding-top:100px}
     }
     function build() {
       vw = window.innerWidth; vh = window.innerHeight;
-      if (vw < 1000) { ready = false; cv.style.display = 'none'; return; }
-      cv.style.display = '';
+      // pod 1000 px jede užší stuha těsně po okraji, s menšími oblouky, aby se vešla do mezer mezi oddíly
+      var small = vw < 1000; HALF = small ? 8 : 25;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = vw * dpr; cv.height = vh * dpr; cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
-      var W = root.clientWidth, g = Math.max(46, (W - 1160) / 4 + 14), xL = g, xR = W - g;
+      var W = root.clientWidth, g = small ? 12 : Math.max(46, (W - 1160) / 4 + 14), xL = g, xR = W - g;
       rootTop = root.getBoundingClientRect().top + window.pageYOffset;
       var secs = document.querySelectorAll('.nz-hero, .nz-band'), ys = [];
       for (var i = 0; i < secs.length; i++) { var r = secs[i].getBoundingClientRect(); ys.push(r.bottom + window.pageYOffset - rootTop); }
-      var A = 40, R = 190, P = [], y0 = ys[0], PI = Math.PI;
+      var A = small ? 10 : 40, R = small ? 44 : 190, P = [], y0 = ys[0], PI = Math.PI;
       // trasa se skládá z přesných dílů bez splinu: rovné úseky, čtvrtkruhy a vlny s vodorovnými konci.
       // Na každém styku mají díly stejný směr, takže stuha se nikde nezlomí ani nepřekroutí.
       function line(x0, y0_, x1, y1) { var L = Math.hypot(x1 - x0, y1 - y0_), n = Math.max(1, Math.ceil(L / 3)); for (var j = 1; j <= n; j++) P.push([x0 + (x1 - x0) * j / n, y0_ + (y1 - y0_) * j / n]); }
@@ -596,9 +602,12 @@ html{scroll-padding-top:100px}
       for (var q = 0; q < ab.length; q++) bR = Math.max(bR, ab[q].getBoundingClientRect().right);
       if (!bR) bR = W - 400;
       var xs = W + 100, xe = Math.max(bR + 40, xs - 500);
-      P.push([xs, ys0 - 200]);
-      wave(xs, ys0 - 200, xe, ys0, 0);
-      wave(xe, ys0, xL + R, ys0, -A * 0.6);
+      if (small) { P.push([W + 60, ys0]); wave(W + 60, ys0, xL + R, ys0, -A * 0.6); }
+      else {
+        P.push([xs, ys0 - 200]);
+        wave(xs, ys0 - 200, xe, ys0, 0);
+        wave(xe, ys0, xL + R, ys0, -A * 0.6);
+      }
       arc(xL + R, ys0 + R, -PI / 2, -PI);
       var cx = xL, cy = ys0 + R, left = true;
       for (var k = 1; k < ys.length - 1; k++) {
