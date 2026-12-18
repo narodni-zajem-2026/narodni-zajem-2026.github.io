@@ -230,19 +230,22 @@ html{scroll-padding-top:100px}
 .nz-petition .nz-btn-red:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .nz-totop{border:2px solid #fff}
 
-/* závazky bez karet: velké červené číslo, text volně, řádky oddělené tenkou linkou */
-.nz-commits{display:block;max-width:920px;margin:0 auto}
-.nz-commits>li{grid-column:auto}
-.nz-commit{display:grid;grid-template-columns:150px 1fr;gap:0 28px;align-items:start;padding:40px 0;border-top:1px solid rgba(6,19,87,.16)}
-.nz-commits>li:first-child{border-top:0;padding-top:8px}
-.nz-commit .nz-h3{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:6px 0 12px;text-align:left}
-.nz-commit p{font-size:18px;line-height:1.6}
-.nz-num{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;display:block;text-align:right;color:#F90104;font:800 clamp(88px,10vw,132px)/.82 Montserrat,Arial,sans-serif;letter-spacing:-.04em}
-@media (max-width:640px){.nz-commit{display:block;padding:30px 0}.nz-num{text-align:left;font-size:76px;margin-bottom:10px}}
+/* závazky: dlaždice jako jinde, uvnitř velké červené číslo; první závazek přes celou šířku, ostatní 2 x 2 */
+.nz-commits{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;align-items:stretch}
+.nz-commits>li,.nz-commits>li:nth-child(5){grid-column:auto}
+.nz-commits>li:first-child{grid-column:1/-1}
+.nz-commit{display:grid;grid-template-columns:auto 1fr;gap:0 26px;align-items:start}
+.nz-commit .nz-h3{font-size:clamp(22px,2.2vw,27px);line-height:1.2;margin:4px 0 12px;text-align:left}
+.nz-num{width:auto;height:auto;min-width:64px;border-radius:0;background:none;box-shadow:none;display:block;text-align:center;color:#F90104;font:800 clamp(72px,7vw,104px)/.85 Montserrat,Arial,sans-serif;letter-spacing:-.04em}
+.nz-commits>li:first-child .nz-num{font-size:clamp(88px,9vw,136px);min-width:96px}
+.nz-commits>li:first-child .nz-h3{font-size:clamp(24px,2.8vw,34px)}
+.nz-commits>li:nth-child(1),.nz-commits>li:nth-child(3),.nz-commits>li:nth-child(4){background:#e3effc!important}
+.nz-commits>li:nth-child(1) .nz-details,.nz-commits>li:nth-child(3) .nz-details,.nz-commits>li:nth-child(4) .nz-details{background:#fff}
+@media (max-width:860px){.nz-commits{grid-template-columns:1fr}.nz-commits>li:nth-child(n){background:rgba(255,255,255,.92)!important}.nz-commits>li:nth-child(odd){background:#e3effc!important}}
+@media (max-width:640px){.nz-commit{display:block}.nz-num,.nz-commits>li:first-child .nz-num{text-align:left;font-size:72px;min-width:0;margin-bottom:10px}}
 /* petice: hlavní věta přímo v panelu */
 .nz-petition-h{margin:0 auto 18px;max-width:760px;text-wrap:balance;color:#fff;font:800 clamp(28px,3.6vw,44px)/1.15 Montserrat,Arial,sans-serif;letter-spacing:-.02em}
 .nz-petition{padding-top:56px;padding-bottom:56px}
-.js .nz-commit[data-reveal]{transition-delay:0s}
 </style>
 </head>
 <body id="top">
@@ -297,14 +300,14 @@ html{scroll-padding-top:100px}
 <div class="nz-wrap">
 <h2 id="h-zavazky" class="nz-h2" data-reveal>Co konkrétně uděláme</h2>
 <ol class="nz-commits" role="list">
-<li class="nz-commit" data-reveal>
+<li class="nz-card nz-commit" data-reveal>
 <span class="nz-num" aria-hidden="true">1</span>
 <div><h3 class="nz-h3">Předmět Empatie na základních školách</h3>
 <p>S učiteli a psychology připravíme jeho obsah, vyzkoušíme ho na prvních školách a budeme prosazovat jeho zařazení do Rámcového vzdělávacího programu pro základní vzdělávání.</p>
 <p class="nz-why">Vcítit se do druhých a řešit spory bez násilí se dá naučit. Čím dřív, tím lépe.</p>
 <p class="nz-check">Jak to poznáte: zveřejníme návrh obsahu předmětu a seznam škol, které ho vyzkoušejí.</p></div>
 </li>
-<li class="nz-commit" data-reveal>
+<li class="nz-card nz-commit" data-reveal>
 <span class="nz-num" aria-hidden="true">2</span>
 <div><h3 class="nz-h3">Rodiny s dětmi na prvním místě</h3>
 <p>Připravíme návrh podpory rodin, aby si lidé mohli dovolit mít děti, které chtějí. Začneme u samoživitelů: když druhý rodič neplatí, nesmí to odnést dítě, a práce se jim musí vždy vyplatit.</p>
@@ -319,21 +322,21 @@ html{scroll-padding-top:100px}
 </details>
 <p class="nz-check">Jak to poznáte: návrh zveřejníme na webu a předložíme ho.</p></div>
 </li>
-<li class="nz-commit" data-reveal>
+<li class="nz-card nz-commit" data-reveal>
 <span class="nz-num" aria-hidden="true">3</span>
 <div><h3 class="nz-h3">Každé hlasování vysvětlíme</h3>
 <p>Až zvolíte naše zástupce, zveřejníme do týdne, jak hlasovali a proč.</p>
 <p class="nz-why">Pravda a odpovědnost se poznají podle činů, ne podle slov.</p>
 <p class="nz-check">Jak to poznáte: přehled hlasování na webu.</p></div>
 </li>
-<li class="nz-commit" data-reveal>
+<li class="nz-card nz-commit" data-reveal>
 <span class="nz-num" aria-hidden="true">4</span>
 <div><h3 class="nz-h3">U každého návrhu spočítáme dopad na rodinu</h3>
 <p>Ke každému našemu návrhu zákona přiložíme výpočet, co znamená pro běžnou domácnost.</p>
 <p class="nz-why">Spravedlivá pravidla musí být vidět v peněžence, ne jen v programu.</p>
 <p class="nz-check">Jak to poznáte: výpočet je zveřejněný u každého návrhu.</p></div>
 </li>
-<li class="nz-commit" data-reveal>
+<li class="nz-card nz-commit" data-reveal>
 <span class="nz-num" aria-hidden="true">5</span>
 <div><h3 class="nz-h3">Setkání s lidmi</h3>
 <p>Budeme pravidelně pořádat otevřená setkání, kde se může zeptat kdokoli.</p>
@@ -628,8 +631,8 @@ html{scroll-padding-top:100px}
         pts = pieces; segId = sid;
         yl = ys[ys.length - 2];
       } else {
-        P.push([xs, ys0 - 200]);
-        wave(xs, ys0 - 200, xe, ys0, 0);
+        P.push([xs, ys0 - 330]);
+        wave(xs, ys0 - 330, xe, ys0, 0);
         wave(xe, ys0, xL + R, ys0, -A * 0.6);
       arc(xL + R, ys0 + R, -PI / 2, -PI);
       var cx = xL, cy = ys0 + R, left = true;
@@ -647,7 +650,7 @@ html{scroll-padding-top:100px}
       else { arc(xe + R, yl - R, PI, PI / 2); line(xe + R, yl, W + 120, yl); }
       pts = resample(P);
       // klidová část: vlna pod tlačítky úvodu je vidět hned po načtení, dál se stuha kreslí až při rolování
-      restN = 0; for (var ri = 0; ri < pts.length; ri++) { if (pts[ri][0] <= xL + R + 1) { restN = ri; break; } }
+      restN = 0; for (var ri = 0; ri < pts.length; ri++) { if (pts[ri][0] <= W / 2) { restN = ri; break; } }
       }
       // rovnoměrná rychlost = přímka proložená průběhem stuhy (nejmenší čtverce), omezená tak, aby hrot zůstal mezi 20 a 90 % výšky okna
       var N = pts.length, Sx = 0, Sy = 0, Sxx = 0, Sxy = 0; smap = [];
